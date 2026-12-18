@@ -59,6 +59,13 @@ type account struct {
 	connecting atomic.Bool
 }
 
+// revoked dit si la session du compte a été révoquée : arrêté pour de bon et
+// sans appareil enregistré. Un compte en cours de démarrage (nil) ou repris par
+// une autre instance (StreamReplaced) ne l'est pas.
+func (a *account) revoked() bool {
+	return a != nil && a.stopped.Load() && a.client.Store.ID == nil
+}
+
 func newBridge(ctx context.Context, dataDir string, out *writer, log zerolog.Logger) *bridge {
 	return &bridge{
 		ctx:      ctx,
@@ -141,9 +148,16 @@ func (b *bridge) startAccount(req *pb.StartAccount) (*pb.Reply, error) {
 		return nil, fmt.Errorf("alias de compte invalide : %q", alias)
 	}
 	b.mu.Lock()
-	if _, ok := b.accounts[alias]; ok {
-		b.mu.Unlock()
-		return nil, fmt.Errorf("compte %q déjà démarré", alias)
+	if old, ok := b.accounts[alias]; ok {
+		if !old.revoked() {
+			b.mu.Unlock()
+			return nil, fmt.Errorf("compte %q déjà démarré", alias)
+		}
+		// Session révoquée (déliée depuis le téléphone ou par Logout) : whatsmeow a
+		// effacé l'appareil. L'ancien client est fermé et le compte repart d'un
+		// appareil neuf, sans redémarrer le bridge.
+		old.client.Disconnect()
+		old.db.Close()
 	}
 	// Réservation immédiate : deux StartAccount concurrents ne créent pas deux clients.
 	b.accounts[alias] = nil

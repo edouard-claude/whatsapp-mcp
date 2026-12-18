@@ -193,7 +193,7 @@ struct PrivacyParams {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct PairParams {
-    /// Alias du nouveau compte : minuscules, chiffres, `-` et `_`.
+    /// Alias du compte, nouveau ou à réappairer : minuscules, chiffres, `-` et `_`.
     account: String,
     /// Numéro international du téléphone à lier (`33612345678`).
     phone: String,
@@ -967,9 +967,9 @@ impl WaServer {
     }
 
     #[tool(
-        description = "Lie un nouveau compte WhatsApp à ce serveur : rend un code à 8 caractères à saisir sur le téléphone. L'historique arrive ensuite en quelques minutes.",
+        description = "Lie un compte WhatsApp à ce serveur, nouveau ou existant dont la session a été révoquée (état logged_out) : rend un code à 8 caractères à saisir sur le téléphone. L'historique arrive ensuite en quelques minutes.",
         annotations(
-            title = "Ajouter un compte",
+            title = "Appairer un compte",
             read_only_hint = false,
             destructive_hint = false,
             idempotent_hint = false,
@@ -981,12 +981,24 @@ impl WaServer {
         Parameters(p): Parameters<PairParams>,
     ) -> Result<Json<Pairing>, String> {
         let alias: AccountAlias = p.account.parse().map_err(|e| format!("{e}"))?;
-        if self.accounts().contains(&alias) {
-            return Err(format!("le compte {alias} existe déjà"));
-        }
         let phone: String = p.phone.chars().filter(char::is_ascii_digit).collect();
         if phone.len() < 7 || phone.starts_with('0') {
             return Err("numéro international attendu, sans 0 initial (ex. 33612345678)".into());
+        }
+        if self.accounts().contains(&alias) {
+            // Compte connu : son verrou et sa base sont déjà tenus par l'instance.
+            // Le bridge n'accepte de le réappairer que si sa session est révoquée.
+            let code = self
+                .bridge
+                .pair_with_code(&alias, &phone)
+                .await
+                .map_err(|e| {
+                    format!("le compte {alias} existe déjà et sa session n'est pas révoquée : {e}")
+                })?;
+            return Ok(Json(Pairing {
+                account: alias.to_string(),
+                code,
+            }));
         }
         let lock = crate::lock::lock(&self.data_dir, &alias).map_err(|e| e.to_string())?;
         self.store

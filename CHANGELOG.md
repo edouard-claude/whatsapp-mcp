@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `session_pair` pairs an existing account again once its session has been revoked
+  (`logged_out`), without stopping the server or the service; it used to refuse any
+  known alias, which forced a `wa-mcp pair` from a terminal.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
