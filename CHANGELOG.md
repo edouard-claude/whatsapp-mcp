@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 
 - `wa-mcp service`: one process holds the WhatsApp session (bridge, locks, database,
@@ -23,6 +25,11 @@
   for the next chat update; it now stops with the session.
 - The send limit (20/min per account) is shared by every MCP session of an instance,
   and an account paired from one session is seen by all of them.
+
+### Changed
+
+- Dependencies updated: jiff 1.1, rmcp 3.13, rusqlite 0.44, qrcode 0.15,
+  modernc.org/sqlite 1.62.
 
 ## [0.1.3] - 2026-11-09
 
