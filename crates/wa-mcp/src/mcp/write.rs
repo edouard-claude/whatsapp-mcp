@@ -260,7 +260,7 @@ impl WaServer {
             chat_jid: chat.to_owned(),
             at: jiff::Timestamp::from_millisecond(sent.timestamp_ms)
                 .map(|t| {
-                    t.to_zoned(self.tz.clone())
+                    t.to_zoned_datetime(self.tz.clone())
                         .strftime("%Y-%m-%d %H:%M:%S%:z")
                         .to_string()
                 })

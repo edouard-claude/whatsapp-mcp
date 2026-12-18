@@ -84,7 +84,7 @@ impl Ctx<'_> {
         Timestamp::from_millisecond(ms).map_or_else(
             |_| ms.to_string(),
             |ts| {
-                ts.to_zoned(self.tz.clone())
+                ts.to_zoned_datetime(self.tz.clone())
                     .strftime("%Y-%m-%d %H:%M:%S%:z")
                     .to_string()
             },

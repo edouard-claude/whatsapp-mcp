@@ -248,7 +248,7 @@ impl WaServer {
             let t = o.timestamp_ms;
             jiff::Timestamp::from_millisecond(t)
                 .map(|t| {
-                    t.to_zoned(self.tz.clone())
+                    t.to_zoned_datetime(self.tz.clone())
                         .strftime("%Y-%m-%d %H:%M")
                         .to_string()
                 })

@@ -383,7 +383,7 @@ impl WaServer {
                     requested_at: (r.requested_at_ms > 0).then(|| {
                         jiff::Timestamp::from_millisecond(r.requested_at_ms)
                             .map(|t| {
-                                t.to_zoned(self.tz.clone())
+                                t.to_zoned_datetime(self.tz.clone())
                                     .strftime("%Y-%m-%d %H:%M")
                                     .to_string()
                             })
