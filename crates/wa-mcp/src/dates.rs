@@ -4,7 +4,7 @@
 
 use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, ToSpan, Zoned};
+use jiff::{Timestamp, ToSpan, ZonedDateTime};
 
 /// Instant en millisecondes. `end_of_day` : une date seule vaut sa dernière
 /// milliseconde (pour une borne `until`), sinon son début.
@@ -15,9 +15,9 @@ pub fn parse(input: &str, tz: &TimeZone, now: Timestamp, end_of_day: bool) -> Re
             "date illisible {input:?} : attendu 2026-09-30, 2026-09-30T08:00, today, yesterday ou une durée (24h, 7d, 30m, 2w)"
         )
     };
-    let today = now.to_zoned(tz.clone()).date();
+    let today = now.to_zoned_datetime(tz.clone()).date();
     let day = |d: Date| -> Result<i64, String> {
-        let start = d.to_zoned(tz.clone()).map_err(|e| e.to_string())?;
+        let start = d.to_zoned_datetime(tz.clone()).map_err(|e| e.to_string())?;
         let at = if end_of_day {
             start
                 .checked_add(1.day())
@@ -44,7 +44,7 @@ pub fn parse(input: &str, tz: &TimeZone, now: Timestamp, end_of_day: bool) -> Re
             _ => return Err(bad()),
         };
         let at = now
-            .to_zoned(tz.clone())
+            .to_zoned_datetime(tz.clone())
             .checked_sub(span)
             .map_err(|e| e.to_string())?;
         return Ok(at.timestamp().as_millisecond());
@@ -52,12 +52,12 @@ pub fn parse(input: &str, tz: &TimeZone, now: Timestamp, end_of_day: bool) -> Re
     if let Ok(ts) = s.parse::<Timestamp>() {
         return Ok(ts.as_millisecond());
     }
-    if let Ok(z) = s.parse::<Zoned>() {
+    if let Ok(z) = s.parse::<ZonedDateTime>() {
         return Ok(z.timestamp().as_millisecond());
     }
     if let Ok(dt) = s.parse::<DateTime>() {
         return dt
-            .to_zoned(tz.clone())
+            .to_zoned_datetime(tz.clone())
             .map(|z| z.timestamp().as_millisecond())
             .map_err(|e| e.to_string());
     }
